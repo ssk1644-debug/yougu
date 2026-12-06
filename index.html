@@ -213,7 +213,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-06-1　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-06-2　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -991,7 +991,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-06-1";
+const APP_VERSION = "2026-12-06-2";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -1461,7 +1461,9 @@ function clearDemoLink_(){
   document.getElementById('demoIds').value = ''; renderDemoLink_();
 }
 async function openFromDemo_(){
-  const id = (new URLSearchParams(location.search).get('demo') || '').trim().toUpperCase();
+  const qs = new URLSearchParams(location.search);
+  const id = (qs.get('demo') || '').trim().toUpperCase();
+  const sameModel = qs.get('m') === 'same';   // 在庫システムで「同じ機種の新品」を選んだとき
   if (!id) return;
   try { history.replaceState(null, '', location.pathname); } catch(e){}
   if (!/^[A-Z]?\d{2,6}$/.test(id)) return;
@@ -1474,7 +1476,7 @@ async function openFromDemo_(){
     demoInfo_[id] = it['機種'] || ''; renderDemoLink_();
     const nameEl = document.getElementById('name');
     if (nameEl && !nameEl.value && it['貸出先']) nameEl.value = String(it['貸出先']).replace(/様$/, '');
-    const sell = String(it['後継品'] || '').trim() || (({'IS':'FS'})[it['機種']] || (/^ジャスピタ/.test(it['機種']||'') ? 'らくぞうくん' : '')) || it['機種'] || '';
+    const sell = sameModel ? (it['機種'] || '') : String(it['後継品'] || '').trim() || (({'IS':'FS'})[it['機種']] || (/^ジャスピタ/.test(it['機種']||'') ? 'らくぞうくん' : '')) || it['機種'] || '';
     const q = document.getElementById('catalogSearch1');
     if (q && sell && !g('i1n')){ q.value = sell; try { onCatalogSearch(1); } catch(e){} }
     toast(`🧸 デモ品 ${it['機種']}（${id}）からの購入です。品目は「${sell}」で検索しました。色・サイズを選んでください`);
