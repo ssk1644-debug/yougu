@@ -377,6 +377,7 @@ body.gs-mode .preset-cards{display:none!important;}
             <input type="number" id="aM" class="mo" min="1" max="12"><span>月</span>
             <input type="number" id="aD" class="dy" min="1" max="31"><span>日</span>
           </div>
+          <label class="ins-only" style="display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap;cursor:pointer;margin-top:6px;"><input type="checkbox" id="appDateBlank" style="width:18px;height:18px;">📝 申請日を空欄で出力する（手書きで記入する場合）</label>
         </div>
         <div class="f ins-only"><label>申請者住所（被保険者と異なる場合）</label><input type="text" id="aAddr" placeholder="同じ場合は空欄"></div>
         <div class="f ins-only"><label>申請者氏名（被保険者と異なる場合）</label><input type="text" id="aName" placeholder="同じ場合は空欄"></div>
@@ -999,7 +1000,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-06-3";
+const APP_VERSION = "2026-12-06-4";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -3908,7 +3909,7 @@ async function doGenerate(){
 
   // 申請日（A34）
   const aY=gi('aY'), aM=gi('aM'), aD=gi('aD');
-  if (aY&&aM&&aD) set('A34', `　${aY}年　${aM}月　${aD}日`);
+  if (aY&&aM&&aD && !document.getElementById('appDateBlank')?.checked) set('A34', `　${aY}年　${aM}月　${aD}日`); // 空欄指定時は様式の「年　月　日」の枠だけ残す（手書き用）
   // 申請者（委任者）住所・名前・電話番号
   set('H35', appAddr);
   set('H37', appName);
@@ -6144,6 +6145,7 @@ function generateSeihoDocs(){
         <tr><th>情報提供</th><td colspan="3" class="sinfo">介護扶助の要否判定に要介護状態等の認定が必要な場合は，福山市介護保険課に対して審査判定を依頼するとともに，審査判定に必要な情報を提供することについて同意します。</td></tr>
         <tr><th>ケース番号</th><td>${blankIfEmpty(caseNo)}</td><th>担当CW</th><td>${blankIfEmpty(cw)}</td></tr>
       </table>
+      <div class="sstamp"><div class="sstamp-ring"><i></i></div><div class="sstamp-label">受付印</div></div>
     </div>`;
 
   const page2 = `
@@ -6275,6 +6277,10 @@ function generateSeihoDocs(){
   table.sftable th, table.sftable td{border:1px solid #333;padding:7px 9px;text-align:left;vertical-align:middle;}
   table.sftable th{background:#f2f2ee;font-weight:700;white-space:nowrap;width:100px;}
   .sinfo{font-size:11.5px;line-height:1.7;}
+  .sstamp{display:flex;flex-direction:column;align-items:center;width:30mm;margin:14px 0 0 auto;}
+  .sstamp-ring{width:26mm;height:26mm;border:1.4px solid #666;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .sstamp-ring i{display:block;width:21.5mm;height:21.5mm;border:0.7px dashed #999;border-radius:50%;}
+  .sstamp-label{margin-top:4px;font-size:10.5px;letter-spacing:4px;color:#555;}
   .boxed{display:inline-block;border:1.5px solid #333;padding:1px 8px;font-weight:700;}
   .circled{display:inline-block;border:1.5px solid #333;border-radius:50%;padding:0 8px;}
   table.sitemtable{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px;}
