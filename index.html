@@ -204,6 +204,13 @@ body.gs-mode .mode-switch button.on{background:#0369a1;color:#fff;}
 body.gs-mode .mode-switch button + button{border-left-color:#0369a1;}
 .mode-note{font-size:12px;color:#0369a1;margin:-8px 0 12px;}
 body.gs-mode .preset-cards{display:none!important;}
+
+.dbadge{display:inline-block;margin-left:6px;background:#f0b429;color:#3b2a00;border-radius:999px;padding:0 7px;font-size:.78rem;font-weight:800}
+.dbuy{border:2px solid #f0b429;background:#fffaf0;border-radius:10px;padding:8px 10px;margin:0 0 12px}
+.dbuy-h{font-weight:800;margin-bottom:6px}
+.dbuy-r{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px dashed #f0d78c;padding:6px 0;flex-wrap:wrap}
+.dbuy-r small{display:block;color:#7a6a3a;font-size:.8rem}
+.dbuy-b{display:flex;gap:6px}
 </style>
 </head>
 <body>
@@ -213,12 +220,12 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-06-2　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-06-3　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
     <div class="hb ins-only">📥 市役所提出用 Excel 出力</div>
-    <button class="hb" style="cursor:pointer;border:1px solid rgba(255,255,255,.28);" onclick="toggleCaseListPanel()">📋 案件一覧</button>
+    <button class="hb" style="cursor:pointer;border:1px solid rgba(255,255,255,.28);" onclick="toggleCaseListPanel()">📋 案件一覧<span id="demoBuyBadge" class="dbadge" style="display:none"></span></button>
     <button class="hb" style="cursor:pointer;border:1px solid rgba(255,255,255,.28);" onclick="toggleSettings()">⚙ 設定</button>
   </div>
 </header>
@@ -280,6 +287,7 @@ body.gs-mode .preset-cards{display:none!important;}
   <div class="sec" id="caseListPanel" style="display:none;">
     <div class="sh"><div class="si">📋</div><span class="st">案件一覧</span></div>
     <div class="sb">
+      <div id="demoBuyBox"></div>
       <div class="f s2" style="flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="case-kind" id="caseKindTabs"><button type="button" data-k="ins" class="on" onclick="setCaseKind_('ins')">🏥 介護保険の案件</button><button type="button" data-k="gs" onclick="setCaseKind_('gs')">🛒 一般販売の案件</button></div>
         <input type="text" id="caseListSearch" placeholder="お客様名で絞り込み" oninput="renderCaseList()" style="max-width:240px;">
@@ -342,7 +350,7 @@ body.gs-mode .preset-cards{display:none!important;}
   <!-- デモ品からの購入（在庫システムから開いたとき） -->
 <div class="sec" id="demoLinkBox" style="display:none;border:2px solid #f0b429;background:#fffaf0">
   <div class="sb" style="padding:10px 14px">
-    <input type="hidden" id="demoIds">
+    <input type="hidden" id="demoIds"><input type="hidden" id="demoBuyId">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <b>🧸 デモ品からの購入</b><span id="demoLinkText"></span>
       <span style="flex:1"></span>
@@ -991,7 +999,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-06-2";
+const APP_VERSION = "2026-12-06-3";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -1207,6 +1215,7 @@ async function refreshCaseList(){
     caseListCache = data.cases || [];
     await migrateOldCaseStatuses_();
     renderCaseList();
+    loadDemoBuys_();
     if (statusEl) statusEl.textContent = `${caseListCache.length}件`;
   } catch(err){
     if (statusEl) statusEl.textContent = "⚠ 取得に失敗しました：" + err.message;
@@ -1326,7 +1335,7 @@ function setCaseKind_(k){
   caseKind_ = k === 'gs' ? 'gs' : 'ins';
   document.body.classList.toggle('casekind-gs', caseKind_ === 'gs');
   document.querySelectorAll('#caseKindTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === caseKind_));
-  renderCaseList();
+  renderCaseList(); renderDemoBuys_();
 }
 // 別の案件から、お客様の情報（氏名・住所・電話など）だけを新しい案件に入れる（介護保険⇔一般販売の間でも使える）
 async function useCustomerFrom_(caseId){
@@ -1474,6 +1483,7 @@ async function openFromDemo_(){
     const it = (r.items || []).find(x => String(x['ID']) === id);
     if (!it){ toast('⚠ 在庫システムにデモ品 ' + id + ' が見つかりません', false); return; }
     demoInfo_[id] = it['機種'] || ''; renderDemoLink_();
+    try { const bl = await zaikoPost_({ action:'buyList' }); const row = (bl.buys || []).find(x => String(x['デモID']) === id); if (row) document.getElementById('demoBuyId').value = row['受付ID']; } catch(e){}
     const nameEl = document.getElementById('name');
     if (nameEl && !nameEl.value && it['貸出先']) nameEl.value = String(it['貸出先']).replace(/様$/, '');
     const sell = sameModel ? (it['機種'] || '') : String(it['後継品'] || '').trim() || (({'IS':'FS'})[it['機種']] || (/^ジャスピタ/.test(it['機種']||'') ? 'らくぞうくん' : '')) || it['機種'] || '';
@@ -1482,6 +1492,53 @@ async function openFromDemo_(){
     toast(`🧸 デモ品 ${it['機種']}（${id}）からの購入です。品目は「${sell}」で検索しました。色・サイズを選んでください`);
   } catch(err){ toast('⚠ 在庫システムからデモ品の情報を読めませんでした：' + err.message, false); }
 }
+// ---- 現場（スマホ）で「購入する」と決まって、まだ案件にしていないもの（在庫システム GAS v12 の「デモからの購入」）----
+let demoBuys_ = [];
+async function loadDemoBuys_(){
+  const box = document.getElementById('demoBuyBox'), badge = document.getElementById('demoBuyBadge');
+  if (!getZaikoUrl()){ if (box) box.innerHTML = ''; return; }
+  try { const r = await zaikoPost_({ action:'buyList' }); demoBuys_ = r.buys || []; }
+  catch(err){ demoBuys_ = []; if (box) box.innerHTML = ''; return; }   // 在庫システムが古い（v11以前）ときは何も出さない
+  if (badge){ badge.textContent = demoBuys_.length ? demoBuys_.length : ''; badge.style.display = demoBuys_.length ? '' : 'none'; }
+  renderDemoBuys_();
+}
+function renderDemoBuys_(){
+  const box = document.getElementById('demoBuyBox'); if (!box) return;
+  if (!demoBuys_.length || caseKind_ === 'gs'){ box.innerHTML = ''; return; }
+  const day = v => { const m = String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${+m[2]}/${+m[3]}` : ''; };
+  box.innerHTML = `<div class="dbuy"><div class="dbuy-h">🧸 デモから購入決定（まだ案件にしていない）${demoBuys_.length}件</div>` + demoBuys_.map((b, i) => `
+    <div class="dbuy-r"><div><b>${xmlEscape(String(b['貸出先']||'（お客様名なし）'))}</b>　${xmlEscape(String(b['機種']||''))}（${xmlEscape(String(b['デモID']||''))}）→ <b>${xmlEscape(String(b['売る商品']||''))}</b><small>${xmlEscape(String(b['同じ機種']||''))}　担当 ${xmlEscape(String(b['担当者']||'-'))}　${day(b['日時'])}</small></div>
+    <div class="dbuy-b"><button type="button" class="btn bp" style="padding:6px 12px;min-width:auto" onclick="createFromBuy_(${i})">この方で案件を作る</button><button type="button" class="btn bg" style="padding:6px 10px;min-width:auto;border:1px solid var(--border)" title="控えを取り消す" onclick="dismissBuy_(${i})">✕</button></div></div>`).join('') + `</div>`;
+}
+function createFromBuy_(i){
+  const b = demoBuys_[i]; if (!b) return;
+  if (isFormDirty() && !confirm('入力中の内容を消して、このお客様の新しい案件を始めます。よろしいですか？')) return;
+  const oc = window.confirm; window.confirm = () => true; try { clearForm(); } finally { window.confirm = oc; }
+  currentCaseId = '';
+  setSaleMode('ins');
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  set('name', String(b['貸出先']||'').replace(/様$/, ''));
+  set('demoIds', String(b['デモID']||'')); set('demoBuyId', String(b['受付ID']||''));
+  demoInfo_[String(b['デモID']||'')] = String(b['機種']||''); renderDemoLink_();
+  const q = document.getElementById('catalogSearch1'), sell = String(b['売る商品']||'');
+  if (q && sell){ q.value = sell; try { onCatalogSearch(1); } catch(e){} }
+  try { const p = document.getElementById('caseListPanel'); if (p && p.style.display !== 'none') toggleCaseListPanel(); } catch(e){}
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast(`🧸 ${b['貸出先']||''}様の案件を始めました。品目は「${sell}」で検索しています。色・サイズを選んで、保存してください`);
+}
+async function dismissBuy_(i){
+  const b = demoBuys_[i]; if (!b) return;
+  if (!confirm(`${b['貸出先']||''}様（${b['機種']||''}）の「購入決定」の控えを取り消します。案件は作りません。よろしいですか？\n（デモ品そのものの状態は在庫システムで直してください）`)) return;
+  try { await zaikoPost_({ action:'buyDismiss', id: b['受付ID'] }); toast('控えを取り消しました'); } catch(err){ toast('❌ 取り消せませんでした：' + err.message, false); }
+  loadDemoBuys_();
+}
+// 案件を保存したら、在庫システムの控えに案件IDを入れる（一覧から消える）
+async function demoBuyLink_(caseId){
+  const id = g('demoBuyId'), demoId = demoIdsOf_(g('demoIds'))[0] || '';
+  if (!caseId || (!id && !demoId) || !getZaikoUrl()) return;
+  try { const r = await zaikoPost_({ action:'buyLink', id, demoId, caseId }); if (!r.none) loadDemoBuys_(); } catch(e){ /* 在庫システムが古い場合などは黙って続ける */ }
+}
+
 // 納品にしたとき：ひも付いたデモ品を「回収予定」に
 async function demoSync_(caseId){
   if (!getZaikoUrl()) return;
@@ -1828,6 +1885,7 @@ async function saveCurrentCase(){
   try{
     const data = await gasPost("save", { case: payload });
     currentCaseId = data.caseId;
+    demoBuyLink_(data.caseId);   // デモからの購入なら、在庫システムの控えを「案件にした」に
     currentCaseSavedAt = payload.formData.savedAt || "";
     currentCaseStatus = payload.status;
     toast("✅ 案件を保存しました（" + custName + "）");
@@ -6402,7 +6460,7 @@ loadApiKeyUI();
 loadGasUrlUI();
 loadZaikoUI();
 loadSharedMaster_(false);
-openFromDemo_(); setInterval(renderDemoLink_, 1500);   // 在庫システムの「購入する」から開いたとき（?demo=D0028）
+openFromDemo_(); setInterval(renderDemoLink_, 1500); loadDemoBuys_();   // 在庫システムの「購入する」から開いたとき（?demo=D0028）
 loadDeviceLabelUI();
 ensureCatalogFixesLoaded_(); // 案件管理システムURLが設定済みなら、カタログ補正の共有データを先読みしておく
 attachAllDateSpinners();
