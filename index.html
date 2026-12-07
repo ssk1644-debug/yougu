@@ -20,7 +20,7 @@ header{background:linear-gradient(135deg,#1c4e8a,#0f3060);color:#fff;padding:16p
 .hi{width:40px;height:40px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;}
 header h1{font-family:'Noto Serif JP',serif;font-size:16px;font-weight:700;letter-spacing:.04em;line-height:1.4;}
 header p{font-size:11px;opacity:.72;margin-top:3px;}
-.hb{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:7px 16px;font-size:12px;white-space:nowrap;}
+.hb{color:#fff;font-family:inherit;font-weight:600;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:8px 18px;font-size:14px;white-space:nowrap;}
 .container{max-width:920px;margin:0 auto;padding:24px 20px 100px;}
 /* 案件読み込み完了を分かりやすくする視覚フィードバック（2026-09-26追加）。
    トースト通知だけでは気づきにくいとの指摘を受け、画面全体の枠を一時的に
@@ -240,7 +240,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-10　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-11　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -1028,7 +1028,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-10";
+const APP_VERSION = "2026-12-07-11";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
