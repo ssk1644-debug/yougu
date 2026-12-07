@@ -64,7 +64,7 @@ label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;}
 .case-tbl td:nth-child(7){min-width:210px;}
 .case-tbl td:nth-child(7) .btn{font-size:12px!important;padding:5px 8px!important;}
 .case-tbl td{font-size:14px;padding:6px 6px!important;}
-#caseListPanel{scroll-margin-top:100px;}
+#caseListPanel,#formTopSec{scroll-margin-top:105px;}
 .case-tbl th:last-child,.case-tbl td:last-child{position:static!important;box-shadow:none!important;}
 @media(min-width:1250px){#caseListPanel{position:relative;left:-110px;width:1100px;max-width:none;}}
 
@@ -250,7 +250,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-22　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-23　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -1036,7 +1036,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-22";
+const APP_VERSION = "2026-12-07-23";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -1651,7 +1651,7 @@ async function deleteCaseById(caseId, customerName){
 function goToFormTop_(){
   const pn = document.getElementById('caseListPanel');
   if (pn && !pn.classList.contains('min')){ toggleCaseListMin(); }
-  setTimeout(()=>{ const t=document.getElementById('formTopSec'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }, 80);
+  setTimeout(()=>{ const t=document.getElementById('formTopSec'); if(t) t.scrollIntoView({behavior:'auto',block:'start'}); }, 200);
 }
 async function loadCaseById(caseId){
   // 未保存の編集内容がある状態で別案件を読み込むと、確認なしにその内容が失われてしまうため、
