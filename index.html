@@ -229,7 +229,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-6　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-7　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -1018,7 +1018,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-6";
+const APP_VERSION = "2026-12-07-7";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -2038,10 +2038,20 @@ async function readDocs(){
       return {type:"image", source:{type:"base64", media_type: mediaType, data: base64}};
     });
     const prompt = `これは介護保険関連の書類（介護保険被保険者証、介護保険負担割合証、ケアマネジャー作成の利用者基本情報、居宅サービス計画書など）の写真・PDFです。複数枚アップロードされている場合はすべての内容を総合して、以下の項目をできる限り正確に読み取り、JSON形式のみで出力してください（説明文は不要）。\n\n生年月日は西暦4桁に変換してください（元号の目安：明治=1868〜、大正=1912〜、昭和=1926〜、平成=1989〜、令和=2019〜）。読み取れない項目は空文字にしてください。\n\n※注意：介護保険被保険者証には氏名のフリガナが印字されていないことがほとんどです。証書にフリガナの記載が無い場合は、氏名（漢字）の一般的な読み方からフリガナを推定して必ず入力してください（空欄のままにしないでください）。ユーザー側の画面で読み方を必ず確認・修正できるようになっているので、推定で構いません。\n\n{\n"name":"氏名（漢字）",\n"kana":"フリガナ（証書に記載が無ければ氏名から読みを推定する）",\n"birth_year":"生年（西暦4桁、数字のみ）",\n"birth_month":"生月（数字のみ）",\n"birth_day":"生日（数字のみ）",\n"address":"住所",\n"insurer_number":"被保険者番号（数字のみ）",\n"yokaigo":"要介護状態区分（例：要介護1、分かれば）",\n"phone":"利用者ご本人（またはご家族・緊急連絡先）の電話番号が読み取れればハイフン付きで（例：084-123-4567）。複数あれば本人の番号を優先。読み取れなければ空文字",\n"burden_ratio":"介護保険の利用者負担割合が書類に明確に記載されている場合のみ数字のみ（1、2、3のいずれか）で出力。金額に関わる重要項目のため、記載が不明瞭・複数の候補がある・推測が必要な場合は必ず空文字にしてください。絶対に推測しないこと",\n"gender":"性別。書類に「男」「女」等の記載が明確にあれば「男」または「女」で出力。記載が無い・不明瞭な場合は必ず空文字にしてください（氏名から推測しないこと）",\n"physical_condition":"書類に記載された身体状況・ADL（歩行・入浴・排泄等の状態）・住居環境などの要点を2〜3文程度で日本語要約（無ければ空文字）",\n"reason_keywords":["書類に記載された身体状況・ADL・生活状況・住居環境・要介護度などから、福祉用具が必要な理由の作成に役立ちそうな短いキーワードや状態を日本語で5個程度（例：両膝関節痛、屋内歩行不安定、浴室に段差ありなど）"],\n"staff_name_hint":"書類内に「担当者」「作成者」「照会先の回答者」等として記載された氏名があれば（無ければ空文字。ケアマネジャー等の氏名である場合が多く、アスポート担当者とは別人の可能性が高いことに注意）"\n}`;
-    const text = await callClaudeAPI([{role:"user", content:[...fileBlocks, {type:"text", text: prompt}]}], 1000);
+    // 複数書類＋要約・キーワードで長くなり1000トークンでは途中で切れていたため、上限を拡大
+    const text = await callClaudeAPI([{role:"user", content:[...fileBlocks, {type:"text", text: prompt}]}], 4000);
+    let parsed = null;
     const m = text.match(/\{[\s\S]*\}/);
-    if(!m) throw new Error("PARSE_ERROR");
-    const parsed = JSON.parse(m[0]);
+    if(m){ try{ parsed = JSON.parse(m[0]); }catch(_e){} }
+    if(!parsed){
+      // 途中で切れた／余計な文が付いた場合の救済：文字列値を拾えるだけ拾う
+      const start = text.indexOf("{");
+      if(start >= 0){
+        let t = text.slice(start).replace(/,\s*"[^"]*"?\s*:?\s*"?[^"]*$/,"");
+        for(const tail of ['"]}','"}',']}','}']){ try{ parsed = JSON.parse(t + tail); break; }catch(_e){} }
+      }
+    }
+    if(!parsed){ console.warn("読み取り結果が解析できません:", text); throw new Error("PARSE_ERROR：" + (text ? "AIの返答が想定の形式ではありませんでした（先頭：" + text.slice(0,60).replace(/\s+/g," ") + "）" : "返答が空でした")); }
     showDocReview(parsed);
     statusEl.textContent = "読み取りが完了しました。内容を確認してご利用ください。";
     statusEl.style.color = "var(--success)";
