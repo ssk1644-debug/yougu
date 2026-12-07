@@ -50,6 +50,17 @@ label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;}
 .f.done input:not([type=checkbox]):not([type=radio]),.f.done select,.f.done textarea{background:#eceff1!important;color:#6b7280!important;border-color:#d5dadf!important;}
 .f.done input:focus,.f.done select:focus,.f.done textarea:focus{background:#fff!important;color:var(--text)!important;}
 #caseListWrap{max-height:340px;overflow:auto;}
+/* 案件一覧を見やすく：文字を大きく・濃くする */
+.case-tbl{font-size:15px;}
+.case-tbl th{font-size:13px!important;color:var(--text)!important;font-weight:700!important;padding:10px 8px!important;}
+.case-tbl td{font-size:15px;color:var(--text);padding:8px 8px!important;line-height:1.5;}
+.case-tbl td .btn{font-size:13px!important;padding:6px 10px!important;}
+.case-tbl .status-badge{font-size:13px;padding:4px 11px;}
+.case-tbl td[style*="font-size:12px"]{font-size:14px!important;}
+#caseListWrap{max-height:520px!important;}
+.case-tbl td:nth-child(-n+3),.case-tbl th:nth-child(-n+3){white-space:nowrap;}
+.case-tbl td:nth-child(5){white-space:nowrap;}
+
 #caseListPanel .sh .cl-close{margin-left:auto;background:#fff;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:13px;}
 #caseListPanel.min #caseListBodyWrap{display:none;}
 
@@ -229,7 +240,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-9　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-10　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -303,7 +314,7 @@ body.gs-mode .preset-cards{display:none!important;}
         <span id="caseListStatus" class="note"></span>
       </div>
       <div id="caseListWrap" style="overflow-x:auto;margin-top:10px;">
-        <table class="htbl case-tbl" style="min-width:820px;">
+        <table class="htbl case-tbl" style="min-width:980px;">
           <thead><tr>
             <th>お客様名</th><th>作成者</th><th>購入日</th><th>品目概要</th><th style="text-align:right;">購入金額</th><th>年度限度額</th><th>進捗状況</th><th>操作</th>
           </tr></thead>
@@ -1017,7 +1028,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-9";
+const APP_VERSION = "2026-12-07-10";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
