@@ -464,6 +464,14 @@ body.gs-mode .preset-cards{display:none!important;}
           <button type="button" class="btn bg" style="padding:6px 10px;min-width:auto;margin-top:6px;font-size:12px;" onclick="suggestReceiptLimitRemain()">🔍 案件一覧の他の購入実績から自動計算</button>
         </div>
         <div class="f"><label>領収証No.（任意）</label><input type="text" id="receiptNo" placeholder="例：019136"></div>
+        <div class="f">
+          <label>領収日（お金をいただいた日）<span class="note">※いただいた日に入力。空欄なら領収証の日付は手書き用の空欄で出力</span></label>
+          <div class="dr">
+            <input type="number" id="rY" class="yr" min="2020" max="2099"><span>年</span>
+            <input type="number" id="rM" class="mo" min="1" max="12"><span>月</span>
+            <input type="number" id="rD" class="dy" min="1" max="31"><span>日</span>
+          </div>
+        </div>
         <div class="f s2"><label>振込先（請求書に記載）</label><input type="text" id="bankInfo" value="三菱UFJ銀行福山支店（当座）9009818　・　広島銀行福山胡町（普通）1055445"></div>
         <div class="f"><label>インボイス登録番号</label><input type="text" id="invoiceRegNo" value="T2-2400001042263" placeholder="例：T2-1234567890123"></div>
         <div class="f ins-only">
@@ -1000,7 +1008,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-2";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -3174,9 +3182,7 @@ function setTodayOnItemDate(n){
 }
 (function(){
   const {y,m,d} = todayYMD();
-  document.getElementById('aY').value = y;
-  document.getElementById('aM').value = m;
-  document.getElementById('aD').value = d;
+  // 申請日(aY/aM/aD)は「市役所へ持っていく日」なので空欄がデフォルト（出力時も空欄のまま）
   document.getElementById('cfY').value = y;
   document.getElementById('cfM').value = m;
   document.getElementById('cfD').value = d;
@@ -3276,10 +3282,7 @@ function clearForm(){
   currentCaseStatus = '';
   currentCasePdfUrl = '';
   updateCurrentPdfLinkUI();
-  const t = new Date();
-  document.getElementById('aY').value = t.getFullYear();
-  document.getElementById('aM').value = t.getMonth()+1;
-  document.getElementById('aD').value = t.getDate();
+  // 申請日は空欄に戻す（上のinputクリアで空になっている）
   // 利用者負担割合・生活保護用追加書類欄のリセット（selectはinput,textareaのクリア対象外のため個別にリセット）
   document.getElementById('burdenRatio').value = '';
   document.getElementById('seihoGender').value = '';
@@ -5638,7 +5641,10 @@ function generateReceipt(){
   const taxablePayAmount = total > 0 ? Math.round(payAmount * taxableTotal / total) : 0;
   const receiptTax = Math.round(taxablePayAmount * 10/110);
   const today = new Date();
-  const [iy,im,id] = (items[0].dateStr || `${today.getFullYear()}/${today.getMonth()+1}/${today.getDate()}`).split('/').map(v=>parseInt(v,10));
+  // 領収日＝お金をいただいた日。入力欄(rY/rM/rD)の値を使い、未入力なら空欄（手書き用）で出力する
+  const ry = gi('rY'), rm = gi('rM'), rd = gi('rD');
+  const receiptDateStr = (ry && rm && rd) ? `${ry}年${rm}月${rd}日` : '　　　年　　月　　日';
+  if (!(ry && rm && rd)) toast('ℹ 領収日が未入力のため、領収証の日付は空欄（手書き用）で出力します', true);
   const dStaffValue = getDStaffValue();
   const regNo = g('invoiceRegNo');
   const dPhone = g('dPhone'), dAddr = g('dAddr');
@@ -5679,7 +5685,7 @@ function generateReceipt(){
         <div class="titlewrap">
           <h1>領収証</h1>
         </div>
-        <div class="meta">${iy}年${im}月${id}日</div>
+        <div class="meta">${receiptDateStr}</div>
       </div>
       <div class="custband"><span class="cnm">${xmlEscape(custName)}</span><span class="sama">様</span></div>
       <div class="amtwrap">
@@ -5817,7 +5823,7 @@ function generateReceipt(){
   }
 </style></head>
 <body>
-<div class="printbar"><button onclick="window.print()">🖨 この資料を印刷する（${general ? 'お客様用・控え' : 'お客様用・市役所用'}を1枚に印刷）</button></div>
+<div class="printbar"><button onclick="window.print()">🖨 この資料を印刷する（${general ? 'お客様用・控え' : 'お客様用・市役所用'}を1枚に印刷）</button><span style="margin-left:12px;font-size:12px;color:#b45309;">※切れ目入りの用紙をプリンターの<b>トレイ4</b>にセットし、倍率は「100％」で印刷してください</span></div>
 <div class="page">
   ${copyBody('お客様用', 'cust', false)}
   <div class="cutline">✂　この線で切り取ってください　✂</div>
@@ -6096,11 +6102,11 @@ function generateSeihoDocs(){
   const appName = g('aName') || nm;
   // 「申請日を空欄で出力する（手書き）」が選ばれている場合は、本日の日付で自動補完せず
   // 日付・年齢とも空欄のまま出力する（窓口で手書き記入する運用のため）
-  const seihoDateBlank = document.getElementById('seihoDateBlank')?.checked;
   const SEIHO_BLANK_DATE = '　　　年　　月　　日'; // 手書き用：年月日の枠だけ残して数字は空欄にする
   const today = new Date();
   let aY = gi('aY'), aM = gi('aM'), aD = gi('aD');
-  if (!seihoDateBlank && (!aY || !aM || !aD)){ aY = today.getFullYear(); aM = today.getMonth()+1; aD = today.getDate(); }
+  // 申請日が未入力（＝持っていく日に手書き）またはチェック指定のときは空欄で出力する
+  const seihoDateBlank = !!document.getElementById('seihoDateBlank')?.checked || !(aY && aM && aD);
   if (seihoDateBlank){ aY = 0; aM = 0; aD = 0; }
   const dateStr = seihoDateBlank ? SEIHO_BLANK_DATE : eraDateStr_(aY, aM, aD);
   const birthStr = eraDateStr_(by, bm, bd);
