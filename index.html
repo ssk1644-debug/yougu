@@ -240,7 +240,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-15　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-16　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -396,7 +396,6 @@ body.gs-mode .preset-cards{display:none!important;}
             <input type="number" id="aM" class="mo" min="1" max="12"><span>月</span>
             <input type="number" id="aD" class="dy" min="1" max="31"><span>日</span>
           </div>
-          <label class="ins-only" style="display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap;cursor:pointer;margin-top:6px;"><input type="checkbox" id="appDateBlank" style="width:18px;height:18px;">📝 申請日を空欄で出力する（手書きで記入する場合）</label>
         </div>
         <div class="f ins-only"><label>申請者住所（被保険者と異なる場合）</label><input type="text" id="aAddr" placeholder="同じ場合は空欄"></div>
         <div class="f ins-only"><label>申請者氏名（被保険者と異なる場合）</label><input type="text" id="aName" placeholder="同じ場合は空欄"></div>
@@ -618,7 +617,6 @@ body.gs-mode .preset-cards{display:none!important;}
           <div class="f"><label>ケース番号（任意）</label><input type="text" id="seihoCaseNo" placeholder="福祉事務所側で記入する場合は空欄可"></div>
         </div>
         <div style="margin-top:8px;background:#fff8e6;border:1px solid #f0d78c;border-radius:6px;padding:8px 10px;">
-          <label style="display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap;cursor:pointer;"><input type="checkbox" id="seihoDateBlank" style="width:18px;height:18px;">📝 申請日を空欄で出力する（手書きで記入する場合）</label>
         </div>
         <div class="note" style="margin-top:4px;">※日付・住所・氏名・生年月日・被保険者番号・品目情報（種目名／商品名／製造事業者名／購入金額／必要な理由）は①②③欄の入力内容を自動で使用します。担当CW（ケースワーカー）名は福祉事務所側で記入するため入力欄はありません。</div>
         <button type="button" class="btn bp" style="margin-top:10px;" id="seihoBtn" onclick="generateSeihoDocs()">📄 生活保護用の追加書類を出力（申請書・委任状・充当承諾書・別紙・生活福祉課宛請求書）</button>
@@ -1028,7 +1026,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-15";
+const APP_VERSION = "2026-12-07-16";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -1793,6 +1791,7 @@ function loadCaseIntoForm(rec){
   while (visibleItemCount > wantCount) removeItemBlock(visibleItemCount);
   while (visibleItemCount < wantCount) addNextItemBlock(true);
   Object.entries(data.values || {}).forEach(([id, val]) => {
+    if (id === 'aY' || id === 'aM' || id === 'aD') return; // 申請日は書類を持っていく日に手書きするため、保存済み案件でも復元せず空欄にする
     if (CASE_DATA_EXCLUDED_FIELD_IDS.includes(id)) return; // 会社固定フィールドは古い案件データでも復元しない
     const el = document.getElementById(id);
     if (el && el.type !== "file" && el.type !== "checkbox") el.value = val;
