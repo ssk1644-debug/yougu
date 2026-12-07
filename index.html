@@ -1000,7 +1000,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-06-4";
+const APP_VERSION = "2026-12-07-1";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -5776,13 +5776,16 @@ function generateReceipt(){
   .desc{font-size:11px;margin:4px 0;}
   .desc b{font-weight:700;}
   .bdtop{font-size:11px;display:flex;justify-content:space-between;margin:4px 0 2px;padding:2px 8px;background:#f0f0f0;border:1px solid #ccc;}
-  .bdtop b{font-size:12px;}
+  .bdtop b{font-size:18px;line-height:1;}
   .bdtop2{font-size:9px;color:#666;margin:0 0 3px;}
   table.bdtable{border-collapse:collapse;font-size:10px;width:100%;margin:3px 0;}
-  table.bdtable td{border:1px solid #999;padding:1.5px 8px;}
+  table.bdtable td{border:1px solid #999;padding:1px 8px;}
   .bdletter{width:22px;text-align:center;font-weight:700;background:#f7f7f7;}
-  .bdval{text-align:right;width:110px;}
+  .bdval{text-align:right;width:130px;font-size:15px;font-weight:700;line-height:1.03;}
   .bdsum{font-weight:700;}
+  .bdsum .bdval{font-size:17px;}
+  table.bdtable tr[style*="height:18px"] td{padding-top:0.5px;padding-bottom:0.5px;}
+  .bdtaxrow .bdval{font-size:10px;font-weight:400;}
   .bdsum td{background:#e3ecd9;}
   .bdtaxrow td{color:#666;font-size:9px;}
   .stampnote{font-size:9.5px;color:#666;margin:3px 0;}
