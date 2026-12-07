@@ -229,7 +229,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-7　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-8　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -1018,7 +1018,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-7";
+const APP_VERSION = "2026-12-07-8";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -3499,6 +3499,7 @@ function addStyledXf_(st, baseIdx, sp){
   const am = neo.match(/<alignment\b([^>]*)\/>/);
   if (am) (am[1].match(/(\w+)="[^"]*"/g) || []).forEach(kv => { const [k, v] = kv.split('='); al[k] = v.replace(/"/g, ''); });
   if (sp.h) al.horizontal = sp.h;
+  if (sp.indent) al.indent = String(sp.indent);
   al.vertical = sp.v || al.vertical || 'center';
   if (sp.wrap){ al.wrapText = '1'; delete al.shrinkToFit; }
   else if (sp.wrap === false) delete al.wrapText;   // 様式側の「折り返し」で2行目が隠れて見えなくなるのを防ぐ
@@ -3978,7 +3979,8 @@ async function doGenerate(){
       if (it.name) sp.push({ref:`C${base+3}`, sz: fitFontPt_(appFormItemName_(it.name), 201, 31.5, 11, 7), h:'center', wrap:true});
       if (it.reason) sp.push({ref:`C${base+5}`, sz: fitFontPt_(it.reason, 708, 46.5, 11, 6.5), h:'left', v:'top', wrap:true});
     });
-    sp.push({ref:'H35', sz:18, h:'center', wrap:true}, {ref:'H37', sz:18, h:'center'}, {ref:'R37', sz:14});
+    // 住所・名前は中央だと枠の中ほどに寄るため、左寄せ＋字下げ（もう少し手前）にする
+    sp.push({ref:'H35', sz:18, h:'left', indent:4, wrap:true}, {ref:'H37', sz:18, h:'left', indent:4}, {ref:'R37', sz:14});
     xml = await styleCellsInSheet_(zip, xml, sp); }
 
   zip.file(sheetPath, xml);
