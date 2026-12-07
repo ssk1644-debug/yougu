@@ -240,7 +240,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-14　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-15　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -341,7 +341,7 @@ body.gs-mode .preset-cards{display:none!important;}
   </div>
 
   <!-- ① 被保険者情報 -->
-  <div class="sec">
+  <div class="sec" id="formTopSec">
     <div class="sh"><div class="si">👤</div><span class="st"><span class="ins-only">① 被保険者情報</span><span class="gs-only">① お客様情報</span></span></div>
     <div class="sb">
       <div class="grid">
@@ -1028,7 +1028,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-14";
+const APP_VERSION = "2026-12-07-15";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -1389,6 +1389,7 @@ async function useCustomerFrom_(caseId){
   if (mode === 'ins' && v.burdenRatio && v.burdenRatio !== 'self') document.getElementById('burdenRatio').value = v.burdenRatio;
   setSaleMode(mode);
   toast(`👤 ${v.name || 'お客様'}様の情報を入れました（新しい案件になります）`);
+  goToFormTop_();
 }
 function renderCaseList(){
   const tbody = document.getElementById("caseListBody");
@@ -1637,6 +1638,12 @@ async function deleteCaseById(caseId, customerName){
   }
 }
 
+// 案件を読み込んだ後は、案件一覧をたたんで入力フォームの先頭（①）まで移動する
+function goToFormTop_(){
+  const pn = document.getElementById('caseListPanel');
+  if (pn && !pn.classList.contains('min')){ toggleCaseListMin(); }
+  setTimeout(()=>{ const t=document.getElementById('formTopSec'); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); }, 80);
+}
 async function loadCaseById(caseId){
   // 未保存の編集内容がある状態で別案件を読み込むと、確認なしにその内容が失われてしまうため、
   // 編集済み（isFormDirty）の場合のみ確認する（まっさらな新規画面からの読込では確認しない）
@@ -1644,6 +1651,7 @@ async function loadCaseById(caseId){
   try{
     const data = await gasFetch("get", { id: caseId });
     loadCaseIntoForm(data.case);
+    goToFormTop_();
   } catch(err){
     toast("❌ 読み込みに失敗しました：" + err.message, false);
   }
