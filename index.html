@@ -44,6 +44,15 @@ header p{font-size:11px;opacity:.72;margin-top:3px;}
 .td-monitor-title{grid-column:span 2;font-family:'Noto Serif JP',serif;font-size:13px;font-weight:700;color:#8a6816;display:flex;align-items:center;gap:6px;margin:-2px 0 2px;}
 label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;}
 .req{color:var(--error);margin-left:2px;}
+/* 入力状況の色分け：必須で未入力=黄色、入力済み=グレー */
+.f.need input:not([type=checkbox]):not([type=radio]),.f.need select,.f.need textarea{background:#fff3cd!important;border-color:#f59e0b!important;}
+.f.need>label{color:#b45309;}
+.f.done input:not([type=checkbox]):not([type=radio]),.f.done select,.f.done textarea{background:#eceff1!important;color:#6b7280!important;border-color:#d5dadf!important;}
+.f.done input:focus,.f.done select:focus,.f.done textarea:focus{background:#fff!important;color:var(--text)!important;}
+#caseListWrap{max-height:340px;overflow:auto;}
+#caseListPanel .sh .cl-close{margin-left:auto;background:#fff;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:13px;}
+#caseListPanel.min #caseListBodyWrap{display:none;}
+
 input,textarea,select{font-family:'Noto Sans JP',sans-serif;font-size:14px;color:var(--text);background:#fff;border:1px solid var(--border);border-radius:7px;padding:9px 12px;transition:border-color .15s,box-shadow .15s;outline:none;width:100%;}
 input:focus,textarea:focus,select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(37,99,190,.12);}
 textarea{resize:vertical;min-height:68px;line-height:1.6;}
@@ -220,7 +229,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-06-3　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-3　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -285,8 +294,8 @@ body.gs-mode .preset-cards{display:none!important;}
 
   <!-- 📋 案件一覧 -->
   <div class="sec" id="caseListPanel" style="display:none;">
-    <div class="sh"><div class="si">📋</div><span class="st">案件一覧</span></div>
-    <div class="sb">
+    <div class="sh"><div class="si">📋</div><span class="st">案件一覧</span><button type="button" class="cl-close" id="clMinBtn" onclick="toggleCaseListMin()">▲ たたむ</button><button type="button" class="cl-close" style="margin-left:8px;" onclick="toggleCaseListPanel()">✕ 閉じる</button></div>
+    <div class="sb" id="caseListBodyWrap">
       <div id="demoBuyBox"></div>
       <div class="f s2" style="flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="case-kind" id="caseKindTabs"><button type="button" data-k="ins" class="on" onclick="setCaseKind_('ins')">🏥 介護保険の案件</button><button type="button" data-k="gs" onclick="setCaseKind_('gs')">🛒 一般販売の案件</button></div>
@@ -294,7 +303,7 @@ body.gs-mode .preset-cards{display:none!important;}
         <button class="btn bg" style="padding:8px 16px;min-width:auto;" onclick="refreshCaseList()">🔄 更新</button>
         <span id="caseListStatus" class="note"></span>
       </div>
-      <div style="overflow-x:auto;margin-top:10px;">
+      <div id="caseListWrap" style="overflow-x:auto;margin-top:10px;">
         <table class="htbl case-tbl" style="min-width:820px;">
           <thead><tr>
             <th>お客様名</th><th>作成者</th><th>購入日</th><th>品目概要</th><th style="text-align:right;">購入金額</th><th>年度限度額</th><th>進捗状況</th><th>操作</th>
@@ -465,7 +474,7 @@ body.gs-mode .preset-cards{display:none!important;}
         </div>
         <div class="f"><label>領収証No.（任意）</label><input type="text" id="receiptNo" placeholder="例：019136"></div>
         <div class="f">
-          <label>領収日（お金をいただいた日）<span class="note">※いただいた日に入力。空欄なら領収証の日付は手書き用の空欄で出力</span></label>
+          <label>領収日（お金をいただいた日）<span class="note">※購入日と違う日にいただいた場合だけ入力。空欄なら購入日で出力</span></label>
           <div class="dr">
             <input type="number" id="rY" class="yr" min="2020" max="2099"><span>年</span>
             <input type="number" id="rM" class="mo" min="1" max="12"><span>月</span>
@@ -1008,7 +1017,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-2";
+const APP_VERSION = "2026-12-07-3";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -1047,6 +1056,11 @@ function toggleCaseListPanel(){
   const willShow = (el.style.display === "none" || !el.style.display);
   el.style.display = willShow ? "block" : "none";
   if (willShow && !caseListCache.length) refreshCaseList();
+}
+function toggleCaseListMin(){
+  const el = document.getElementById("caseListPanel");
+  const m = el.classList.toggle("min");
+  document.getElementById("clMinBtn").textContent = m ? "▼ ひらく" : "▲ たたむ";
 }
 function loadGasUrlUI(){
   const el = document.getElementById("gasUrlInput");
@@ -5641,10 +5655,15 @@ function generateReceipt(){
   const taxablePayAmount = total > 0 ? Math.round(payAmount * taxableTotal / total) : 0;
   const receiptTax = Math.round(taxablePayAmount * 10/110);
   const today = new Date();
-  // 領収日＝お金をいただいた日。入力欄(rY/rM/rD)の値を使い、未入力なら空欄（手書き用）で出力する
+  // 領収日＝お金をいただいた日。入力欄(rY/rM/rD)があればそれ、未入力なら購入日
   const ry = gi('rY'), rm = gi('rM'), rd = gi('rD');
-  const receiptDateStr = (ry && rm && rd) ? `${ry}年${rm}月${rd}日` : '　　　年　　月　　日';
-  if (!(ry && rm && rd)) toast('ℹ 領収日が未入力のため、領収証の日付は空欄（手書き用）で出力します', true);
+  let receiptDateStr;
+  if (ry && rm && rd) receiptDateStr = `${ry}年${rm}月${rd}日`;
+  else {
+    // 入金日＝購入日が大前提。購入日があればそれ、無ければ今日
+    const [py,pm,pd] = (items[0].dateStr || `${today.getFullYear()}/${today.getMonth()+1}/${today.getDate()}`).split('/').map(v=>parseInt(v,10));
+    receiptDateStr = `${py}年${pm}月${pd}日`;
+  }
   const dStaffValue = getDStaffValue();
   const regNo = g('invoiceRegNo');
   const dPhone = g('dPhone'), dAddr = g('dAddr');
@@ -6515,6 +6534,26 @@ markFormSynced();
   applyPayMethodUI_();
   window.addEventListener('pageshow', () => { const pm = document.getElementById('payMethod'); if (pm && !currentCaseId && g('burdenRatio') !== 'seiho'){ pm.value = 'juryo'; applyPayMethodUI_(); } });
   const os = window.setSharedMaster_; window.setSharedMaster_ = function(){ const r = os.apply(this, arguments); ITEM_NS.forEach(renderVariantBox_); return r; };
+})();
+</script>
+<script>
+// 必須欄の色分け：未入力=黄色、入力済み=グレー（手入力・自動入力どちらでも更新）
+(function(){
+  function upd(){
+    document.querySelectorAll('.f').forEach(f=>{
+      const lb=f.querySelector(':scope>label');
+      const rq=lb&&lb.querySelector('.req');
+      const req=!!rq&&rq.offsetParent!==null;
+      const ins=[...f.querySelectorAll('input,select,textarea')].filter(e=>!['checkbox','radio','button','hidden','file'].includes(e.type)&&e.offsetParent!==null);
+      if(!ins.length){f.classList.remove('need','done');return;}
+      const filled=ins.every(e=>String(e.value).trim()!=='');
+      f.classList.toggle('need',req&&!filled);
+      f.classList.toggle('done',filled);
+    });
+  }
+  window.updateFieldStates=upd;
+  document.addEventListener('input',upd,true);document.addEventListener('change',upd,true);
+  setInterval(upd,700);window.addEventListener('load',()=>setTimeout(upd,300));
 })();
 </script>
 </body>
