@@ -229,7 +229,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-4　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-5　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -474,7 +474,7 @@ body.gs-mode .preset-cards{display:none!important;}
         </div>
         <div class="f"><label>領収証No.（任意）</label><input type="text" id="receiptNo" placeholder="例：019136"></div>
         <div class="f">
-          <label>領収日（お金をいただいた日）<span class="note">※購入日を入力すると自動で同じ日付が入ります。違う日にいただいた場合だけ書き換えてください</span></label>
+          <label>領収日（お金をいただいた日）<span class="note">※お金をいただいた日＝購入日。ここに入力すると全品目の購入日も同じ日付になります。空欄なら購入日をそのまま使います</span></label>
           <div class="dr">
             <input type="number" id="rY" class="yr" min="2020" max="2099"><span>年</span>
             <input type="number" id="rM" class="mo" min="1" max="12"><span>月</span>
@@ -1017,7 +1017,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-4";
+const APP_VERSION = "2026-12-07-5";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -6557,22 +6557,24 @@ markFormSynced();
 })();
 </script>
 <script>
-// 領収日 = 購入日：1品目目の購入日を入力・変更すると、領収日欄も同じ日付に自動で揃える（領収日を手で変えた場合は上書きしない）
+// お金をいただいた日＝購入日：領収日欄に入力すると、全品目の購入日が同じ日付になる（購入日を手で直した品目は上書きしない）
 (function(){
-  const ids=['rY','rM','rD'], src=['i1y','i1m','i1d'];
-  function sync(){
-    const r=ids.map(i=>document.getElementById(i)), b=src.map(i=>document.getElementById(i));
-    if(r.some(e=>!e)||b.some(e=>!e)) return;
-    if(r[0].dataset.manual==='1') return;
-    r.forEach((e,k)=>{ e.value=b[k].value; });
+  const ids=['rY','rM','rD'];
+  function apply(){
+    const v=ids.map(i=>(document.getElementById(i)||{}).value||'');
+    if(v.some(x=>x==='')) return;
+    [1,2,3].forEach(n=>{
+      const t=['y','m','d'].map(c=>document.getElementById('i'+n+c));
+      if(t.some(e=>!e)||t[0].dataset.manual==='1') return;
+      t.forEach((e,k)=>{ e.value=v[k]; e.dataset.auto='1'; });
+    });
     if(window.updateFieldStates) window.updateFieldStates();
   }
   document.addEventListener('input',e=>{
-    if(ids.includes(e.target.id)) e.target.dataset.manual = '1', ['rY','rM','rD'].forEach(i=>document.getElementById(i).dataset.manual='1');
-    else if(src.includes(e.target.id)) sync();
+    const id=e.target.id||'';
+    if(ids.includes(id)) apply();
+    else if(/^i[1-3][ymd]$/.test(id)){ ['y','m','d'].forEach(c=>{const x=document.getElementById(id.slice(0,2)+c); if(x) x.dataset.manual='1';}); }
   },true);
-  document.addEventListener('change',e=>{ if(src.includes(e.target.id)) sync(); },true);
-  setInterval(sync,700);
 })();
 </script>
 </body>
