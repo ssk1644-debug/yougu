@@ -240,7 +240,7 @@ body.gs-mode .preset-cards{display:none!important;}
     <div>
       <h1><span class="ins-only">介護保険 福祉用具購入費支給申請書</span><span class="gs-only">一般販売（納品・請求書／領収証）</span></h1>
       <p><span class="ins-only"><span class="pm-juryo">受領委任払い用</span><span class="pm-shokan" style="background:#f59e0b;color:#fff;border-radius:4px;padding:0 6px;font-weight:700">償還払い用</span> ／ 自動入力フォーム（福山市）</span><span class="gs-only">介護保険を使わない販売 ／ 値引き・送料・粗利</span></p>
-      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-16　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
+      <p style="font-size:10px;opacity:.55;margin-top:2px;">ver 2026-12-07-17　※不具合報告時はこの日付もお知らせください（キャッシュで古い版を見ている場合があります／Ctrl+Shift+Rで強制再読み込み）</p>
     </div>
   </div>
   <div class="hl" style="gap:8px;">
@@ -483,7 +483,7 @@ body.gs-mode .preset-cards{display:none!important;}
         </div>
         <div class="f"><label>領収証No.（任意）</label><input type="text" id="receiptNo" placeholder="例：019136"></div>
         <div class="f">
-          <label>領収日（お金をいただいた日）<span class="note">※お金をいただいた日＝購入日。ここに入力すると全品目の購入日も同じ日付になります。空欄なら購入日をそのまま使います</span></label>
+          <label>領収日（お金をいただいた日）<span class="note">※お金をいただいた日＝購入日。ここに入力すると全品目の購入日も同じ日付になります。空欄なら領収証の日付は手書き用の空欄で出力します</span></label>
           <div class="dr">
             <input type="number" id="rY" class="yr" min="2020" max="2099"><span>年</span>
             <input type="number" id="rM" class="mo" min="1" max="12"><span>月</span>
@@ -1026,7 +1026,7 @@ function getApiModel(){ return localStorage.getItem(API_MODEL_STORAGE) || "claud
 // 追跡できるようにするための仕組み。案件一覧のシート列を増やさずに済むよう、
 // serializeFormState()が返すformData（1つのJSONとして保存される）に含める形にしている）
 // ============================================================
-const APP_VERSION = "2026-12-07-16";
+const APP_VERSION = "2026-12-07-17";
 const DEVICE_LABEL_STORAGE = "asport_shinsei_device_label";
 function getDeviceLabel(){
   let label = localStorage.getItem(DEVICE_LABEL_STORAGE);
@@ -3220,12 +3220,12 @@ function todayYMD(){
   const t = new Date();
   return { y: t.getFullYear(), m: t.getMonth()+1, d: t.getDate() };
 }
+// 購入日＝お金をいただいた日（領収日）。初期値は空欄にし、領収日を入力したときに全品目へ反映される。
 function setTodayOnItemDate(n){
-  const {y,m,d} = todayYMD();
-  const ey = document.getElementById(`i${n}y`), em = document.getElementById(`i${n}m`), ed = document.getElementById(`i${n}d`);
-  if (ey) ey.value = y;
-  if (em) em.value = m;
-  if (ed) ed.value = d;
+  const ids=['y','m','d'].map(c=>document.getElementById(`i${n}${c}`));
+  const src=['rY','rM','rD'].map(i=>document.getElementById(i));
+  const fromReceipt = src.every(e=>e&&e.value!=='');
+  ids.forEach((e,k)=>{ if(e){ e.value = fromReceipt ? src[k].value : ''; delete e.dataset.manual; } });
 }
 (function(){
   const {y,m,d} = todayYMD();
@@ -3389,7 +3389,7 @@ function validate(){
     ['bY','生年（生年月日）'],['addr','被保険者住所'],
     ['i1t','品目1：種目名'],['i1n','品目1：商品名'],
     ['i1sl','品目1：販売事業者名'],['i1p','品目1：購入金額'],
-    ['i1y','品目1：購入年'],
+    ['i1y','品目1：購入日（領収日）の年'],
     ['aPhone','申請者電話番号']
   ];
   for (const [id, lbl] of checks) {
@@ -5690,15 +5690,10 @@ function generateReceipt(){
   const taxablePayAmount = total > 0 ? Math.round(payAmount * taxableTotal / total) : 0;
   const receiptTax = Math.round(taxablePayAmount * 10/110);
   const today = new Date();
-  // 領収日＝お金をいただいた日。入力欄(rY/rM/rD)があればそれ、未入力なら購入日
+  // 領収日＝お金をいただいた日。入力欄(rY/rM/rD)の値。未入力なら空欄（手書き用）
   const ry = gi('rY'), rm = gi('rM'), rd = gi('rD');
-  let receiptDateStr;
-  if (ry && rm && rd) receiptDateStr = `${ry}年${rm}月${rd}日`;
-  else {
-    // 入金日＝購入日が大前提。購入日があればそれ、無ければ今日
-    const [py,pm,pd] = (items[0].dateStr || `${today.getFullYear()}/${today.getMonth()+1}/${today.getDate()}`).split('/').map(v=>parseInt(v,10));
-    receiptDateStr = `${py}年${pm}月${pd}日`;
-  }
+  // 領収日が空欄なら、領収証の日付も空欄（お金をいただいた日に手書き）で出力する
+  const receiptDateStr = (ry && rm && rd) ? `${ry}年${rm}月${rd}日` : '　　　年　　月　　日';
   const dStaffValue = getDStaffValue();
   const regNo = g('invoiceRegNo');
   const dPhone = g('dPhone'), dAddr = g('dAddr');
